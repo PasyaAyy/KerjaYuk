@@ -17,7 +17,7 @@ Frontend berada di `web/` dan rancangan FigCraft di `KerjaYuk.figcraft`. Karena 
 
 ## Siapkan akses repo
 
-Pemilik repo `PasyaAyy/KerjaYuk` membuka **Settings → Collaborators → Add people**, mencari username GitHub tiap anggota, lalu mengirim undangan. Setiap anggota perlu menerima undangan sebelum push branch. Jika akses kolaborator tidak dipakai, anggota dapat fork repo lalu mengirim pull request dari fork masing-masing.
+Pemilik repo `garda05/KerjaYuk` membuka **Settings → Collaborators → Add people**, mencari username GitHub tiap anggota, lalu mengirim undangan. Setiap anggota perlu menerima undangan sebelum push branch. Jika akses kolaborator tidak dipakai, anggota dapat fork repo lalu mengirim pull request dari fork masing-masing.
 
 Setiap anggota memastikan email commit terverifikasi atau alamat `noreply` milik akun GitHub sendiri. Atur identitas lokal di clone KerjaYuk, bukan dengan menyalin identitas orang lain:
 
@@ -34,7 +34,7 @@ Email `noreply` dapat dilihat di **GitHub Settings → Emails**. Alamat commit y
 
 Baseline proyek sudah masuk ke `main` melalui PR #1. Jangan mengganti author commit atau mengatasnamakan perubahan anggota lain. Setiap anggota harus membuat perubahan nyata di area tugasnya dan commit dengan akun GitHub sendiri.
 
-Anggota dapat mulai dari `main` terbaru dan mengirim PR ke `main`. Pemilik repo `PasyaAyy` mengelola undangan kolaborator dan pengaturan repo seperti webhook; akun `garda05` memiliki akses push, tetapi bukan admin. Setiap anggota tetap harus meninjau dan menggabungkan hanya perubahan yang mereka setujui.
+Anggota dapat mulai dari `main` terbaru dan mengirim PR ke `main`. Garda mengelola kolaborator dan webhook dengan akun owner `garda05`. Jika clone masih mengarah ke repo sebelum transfer, perbarui `origin` dengan `git remote set-url origin https://github.com/garda05/KerjaYuk.git`. Setiap anggota tetap harus meninjau dan menggabungkan hanya perubahan yang mereka setujui.
 
 ```sh
 git fetch origin
@@ -72,10 +72,10 @@ git add -p
 git add -p
 ```
 
-Sesuaikan `git add` agar hanya mencakup file yang benar-benar diubah oleh anggota itu. Buat pull request ke `PasyaAyy/KerjaYuk:main`, tulis ringkasan dan bukti tes, lalu tunggu review sebelum merge. Jika menggunakan fork, tambahkan remote upstream satu kali:
+Sesuaikan `git add` agar hanya mencakup file yang benar-benar diubah oleh anggota itu. Buat pull request ke `garda05/KerjaYuk:main`, tulis ringkasan dan bukti tes, lalu tunggu review sebelum merge. Jika menggunakan fork, tambahkan remote upstream satu kali:
 
 ```sh
-git remote add upstream https://github.com/PasyaAyy/KerjaYuk.git
+git remote add upstream https://github.com/garda05/KerjaYuk.git
 git fetch upstream
 git switch -c feature/backend-brilliant upstream/main
 git push -u origin feature/backend-brilliant
@@ -102,7 +102,7 @@ Audit terakhir: 17 November 2026, setelah PR #4 digabung.
 - `api`, `db`, dan `nginx` aktif dan sehat. `GET /health` mengembalikan `status: ok` dan `database: ok`.
 - Baseline `main` sudah memuat tugas inti semua peran: endpoint, aturan bisnis, migrasi dan seeder; Dockerfile, Compose, contoh env dan health check; tes, README, diagram pipeline, serta laporan PDF.
 - Jenkins memindai branch berkala setiap menit sebagai fallback. Build berhasil tanpa webhook, tetapi pengiriman webhook push GitHub belum terkonfirmasi: inspector Ngrok hanya menunjukkan request UI Jenkins, tidak ada POST ke `/github-webhook/`.
-- Ngrok gratis berjalan di PC ini dan URL-nya dapat berubah saat tunnel dimulai ulang. Akun `garda05` bukan admin repo, jadi owner/admin perlu memeriksa **Settings > Webhooks > Recent Deliveries** dan memastikan URL mengarah ke tunnel aktif dengan path `/github-webhook/`, event `Pushes`, serta delivery HTTP 200. Jangan mengganti secret jika delivery sudah cocok.
+- Ngrok gratis berjalan di PC ini dan URL-nya dapat berubah saat tunnel dimulai ulang. Saat audit ini dilakukan, akun `garda05` belum menjadi owner. Owner/admin perlu memeriksa **Settings > Webhooks > Recent Deliveries** untuk memastikan event `push` mendapat HTTP 200 dari tunnel aktif di path `/github-webhook/`.
 - Credential scan GitHub Jenkins bersifat read-only. GitHub menolak publikasi commit status dengan HTTP 403; hal ini tidak menghentikan pipeline Jenkins.
 - Tahap deploy Compose bersifat opt-in dan dilewati bila parameter `DEPLOY=false`.
 

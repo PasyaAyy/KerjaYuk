@@ -10,7 +10,7 @@ def jenkins = Jenkins.get()
 def name = 'KerjaYuk-Deploy'
 if (jenkins.getItem(name) == null) {
     def job = jenkins.createProject(WorkflowJob.class, name)
-    def remote = new UserRemoteConfig('https://github.com/PasyaAyy/KerjaYuk.git', null, null, null)
+    def remote = new UserRemoteConfig('https://github.com/garda05/KerjaYuk.git', null, null, null)
     def scm = new GitSCM([remote], [new BranchSpec('*/main')], null, null, [])
     def definition = new CpsScmFlowDefinition(scm, 'Jenkinsfile')
     definition.setLightweight(true)

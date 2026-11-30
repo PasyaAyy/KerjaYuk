@@ -11,7 +11,7 @@ docker volume create kerjayuk_jenkins_home
 docker compose --profile ci up -d --build jenkins
 ```
 
-Buka <http://localhost:8080/job/KerjaYuk-Deploy/>. Bootstrap membuat job tersebut jika belum ada. Jika memakai controller lain, buat **Pipeline**, pilih **Pipeline script from SCM → Git**, masukkan `https://github.com/PasyaAyy/KerjaYuk.git`, branch `*/main`, script path `Jenkinsfile`, dan aktifkan **GitHub hook trigger for GITScm polling**. Repo ini publik, sehingga checkout dapat berjalan tanpa GitHub PAT.
+Buka <http://localhost:8080/job/KerjaYuk-Deploy/>. Bootstrap membuat job tersebut jika belum ada. Pada konfigurasi job, pilih **Pipeline script from SCM → Git**, masukkan `https://github.com/garda05/KerjaYuk.git`, branch `*/main`, script path `Jenkinsfile`, dan aktifkan **GitHub hook trigger for GITScm polling**. Jika job dibuat sebelum transfer repo, simpan ulang URL SCM dengan pemilik baru agar event webhook cocok dengan job. Repo ini publik, sehingga checkout dapat berjalan tanpa GitHub PAT.
 
 Pada Kiri Windows, jalankan Compose melalui plugin Kiri jika perintah `docker compose` belum terdeteksi. Set `DOCKER_SOCKET_PATH=//var/run/docker.sock` untuk mount socket dan beri grup Jenkins akses ke socket jika engine mengembalikan *permission denied*. Cek dari controller:
 
