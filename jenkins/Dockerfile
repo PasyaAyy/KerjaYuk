@@ -14,8 +14,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin \
     && rm -rf /var/lib/apt/lists/*
 
-RUN jenkins-plugin-cli --plugins \
-    "workflow-aggregator github github-branch-source pipeline-stage-view junit"
+RUN jenkins-plugin-cli --verbose --plugins \
+    "workflow-aggregator github credentials-binding pipeline-stage-view junit matrix-auth"
 
 COPY jenkins/init.groovy.d /usr/share/jenkins/ref/init.groovy.d
 

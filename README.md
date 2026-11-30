@@ -15,7 +15,7 @@ Laporan proyek siap dibaca di [docs/laporan.pdf](docs/laporan.pdf), dengan sumbe
 - Alur status lamaran: `DIKIRIM` -> `DITINJAU` -> `DITERIMA` atau `DITOLAK`.
 - Validasi lowongan kedaluwarsa, lamaran duplikat, tipe/ukuran CV, dan koneksi database.
 - Alembic membuat versi skema database dan menerapkan migrasi saat API mulai.
-- Jenkins menjalankan lint, tes, build image, dan deploy Compose opsional.
+- Jenkins menjalankan lint dan tes sebelum build, push ke Docker Hub, deploy Compose, dan smoke test.
 
 ## Menjalankan dengan Docker Compose
 
@@ -78,7 +78,7 @@ Pencarian lowongan menerima `q`, `location`, `employment_type`, dan `include_exp
 
 ## CI/CD Jenkins dan GitHub Webhook
 
-`Jenkinsfile` berisi tahap lint, tes, pembuatan laporan, build image, serta deploy Compose opt-in. Lihat [panduan Jenkins dan Webhook](docs/cicd.md) untuk konfigurasi Multibranch, GitHub, Ngrok, credentials, dan deploy demo.
+`Jenkinsfile` mendefinisikan enam tahap release dari `main` pada job `KerjaYuk-Deploy`. Lihat [panduan Jenkins dan Webhook](docs/cicd.md) untuk persiapan credentials, deploy, dan bukti responsi.
 
 Lihat juga [pembagian kontribusi](docs/pembagian-kontribusi.md) untuk alur branch, pull request, dan identitas kontributor GitHub.
 
