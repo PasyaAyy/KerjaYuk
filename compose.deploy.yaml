@@ -1,0 +1,17 @@
+services:
+  api:
+    build: !reset null
+    image: "${DOCKERHUB_NAMESPACE:-garda05}/kerjayuk-api:${IMAGE_TAG:-latest}"
+    networks:
+      - default
+      - backend
+  db:
+    networks:
+      - backend
+  nginx:
+    build: !reset null
+    image: "${DOCKERHUB_NAMESPACE:-garda05}/kerjayuk-nginx:${IMAGE_TAG:-latest}"
+
+networks:
+  backend:
+    internal: true

@@ -1,72 +1,46 @@
 # CI/CD Jenkins KerjaYuk
 
-`Jenkinsfile` ada di root repo dan menggunakan Declarative Pipeline. Tahap otomatisnya meliputi checkout, pemasangan dependensi pengembangan, lint Ruff, kompilasi Python, pytest dan laporan JUnit, pembuatan PDF laporan, serta build image API dan Nginx. Tahap deploy Compose hanya berjalan untuk branch `main` ketika parameter `DEPLOY` diaktifkan.
+Job `KerjaYuk-Deploy` mengambil `Jenkinsfile` dari branch `main` dengan **Pipeline script from SCM**. Push ke `main` setelah merge PR memicu pipeline melalui webhook. Urutan stage yang akan terlihat di Jenkins adalah **Checkout → Test → Build Image → Push Image → Deploy → Smoke Test**.
 
-## Persiapan Jenkins
+## Jalankan Jenkins lokal
 
-Jalankan Jenkins pada Docker Desktop dengan Linux containers atau Docker Engine. Image lokal proyek di [`jenkins/Dockerfile`](../jenkins/Dockerfile) menambahkan Python 3.13, Docker CLI/Compose, serta plugin Pipeline, GitHub, GitHub Branch Source, Stage View, dan JUnit. Script `jenkins/init.groovy.d/create-kerjayuk-multibranch.groovy` membuat job `KerjaYuk` saat Jenkins pertama kali memakai volume data. Job menemukan branch serta pull request yang memiliki Jenkinsfile. Untuk pemindaian cepat dan status build GitHub, tambahkan fine-grained token yang dibatasi ke repo `KerjaYuk` sebagai credential Jenkins; jangan simpan token dalam source code. Build image Jenkins:
-
-```sh
-docker build -f jenkins/Dockerfile -t kerjayuk-jenkins:local .
-```
-
-Profil `ci` menjalankan Jenkins dengan volume data persisten serta Docker socket untuk stage build image. Buat volume terlebih dahulu, lalu jalankan Jenkins. Di Docker Desktop Windows, grup socket adalah `0`; di Linux, set `DOCKER_GID` ke GID socket Docker. Container tetap berjalan di `127.0.0.1:8080`:
+Jenkins menggunakan image di `jenkins/Dockerfile`, volume persisten, dan Docker Engine yang sama dengan aplikasi. Set `DOCKER_GID` sesuai grup pemilik socket jika berbeda dari `0`. Gunakan daemon dan job yang dikelola tim karena Docker socket memberi akses ke seluruh daemon.
 
 ```sh
 docker volume create kerjayuk_jenkins_home
 docker compose --profile ci up -d --build jenkins
 ```
 
-Jenkins job memerlukan Docker daemon untuk stage `docker compose build`. Akses socket memberi Jenkins kendali luas atas Docker host. Gunakan hanya untuk repo dan pipeline yang dipercaya; periksa Jenkinsfile sebelum menerima PR yang tidak dipercaya.
+Buka <http://localhost:8080/job/KerjaYuk-Deploy/>. Bootstrap membuat job tersebut jika belum ada. Jika memakai controller lain, buat **Pipeline**, pilih **Pipeline script from SCM → Git**, masukkan `https://github.com/PasyaAyy/KerjaYuk.git`, branch `*/main`, script path `Jenkinsfile`, dan aktifkan **GitHub hook trigger for GITScm polling**. Repo ini publik, sehingga checkout dapat berjalan tanpa GitHub PAT.
 
-Saat memakai image proyek pada volume Jenkins baru, bootstrap Groovy membuat item multibranch `KerjaYuk` otomatis. Pada Jenkins yang sudah memiliki volume atau item Jenkins sendiri, buat item melalui **New Item > Multibranch Pipeline** jika belum ada.
+Pada Kiri Windows, jalankan Compose melalui plugin Kiri jika perintah `docker compose` belum terdeteksi. Set `DOCKER_SOCKET_PATH=//var/run/docker.sock` untuk mount socket dan beri grup Jenkins akses ke socket jika engine mengembalikan *permission denied*. Cek dari controller:
 
-1. Pilih **New Item → Multibranch Pipeline**.
-2. Tambahkan **GitHub Branch Source**, set owner `PasyaAyy`, dan pilih repo `KerjaYuk`.
-3. Buat fine-grained token yang dibatasi ke `KerjaYuk` dengan izin metadata dan pull requests read-only; simpan sebagai credential Jenkins dan pilih sebagai Scan Credential. Tambahkan izin commit status bila Jenkins perlu mengirim status build kembali ke GitHub.
-4. Aktifkan discovery untuk branch dan pull request. Jenkins Multibranch akan mencari `Jenkinsfile` dari branch/PR yang ditemukan dan membuat job pipeline per branch.
-5. Gunakan webhook untuk pemindaian segera; pilih pemindaian berkala hanya sebagai fallback.
-
-Dokumentasi Jenkins menjelaskan setup Multibranch dan penemuan branch/PR di [Branches and Pull Requests](https://www.jenkins.io/doc/book/pipeline/multibranch/) dan [Pipeline as Code](https://www.jenkins.io/doc/book/pipeline/pipeline-as-code/).
-
-## GitHub Webhook melalui Ngrok
-
-Ngrok memerlukan akun dan authtoken. Setelah authtoken tersedia, simpan di konfigurasi lokal Ngrok lalu jalankan tunnel:
-
-```powershell
-ngrok config add-authtoken <AUTHTOKEN_DARI_DASHBOARD_NGROK>
-ngrok http 8080
+```sh
+docker exec kerjayuk-jenkins docker version
 ```
 
-Salin alamat HTTPS yang ditampilkan Ngrok. Pastikan akun Jenkins memakai password yang kuat sebelum tunnel berjalan; Jenkins hanya terikat ke `127.0.0.1:8080` pada host, sedangkan tunnel membuat URL publik yang meneruskan request ke Jenkins.
+## Jenkins Credentials
 
-> Pembuatan atau perubahan webhook repository memerlukan akses owner/admin; akses `push` saja tidak cukup. Jika URL Ngrok berubah, perbarui Payload URL webhook dan Jenkins URL memakai alamat HTTPS yang sedang aktif.
+| ID | Jenis | Isi |
+| --- | --- | --- |
+| `dockerhub-credentials` | Username with password | Username Docker Hub dan PAT dengan izin push. Siapkan repositori publik `kerjayuk-api` dan `kerjayuk-nginx` pada namespace tersebut agar deployment dapat menarik image. |
+| `kerjayuk-deploy-env` | Secret file | File berdasarkan `.env.example` dengan password PostgreSQL khusus demo. Gunakan password yang sama dengan database jika volume sudah diinisialisasi. |
+| `kerjayuk-github-webhook-secret` | Secret text | Dibuat saat startup dan dipakai plugin GitHub untuk memvalidasi signature SHA-256. |
 
-Saat Jenkins mulai, script bootstrap membuat credential **Secret text** bernama `kerjayuk-github-webhook-secret`, memasangnya untuk validasi signature SHA-256, lalu menyimpan salinannya di volume data Jenkins. Salin nilai itu ke AppData lokal untuk dimasukkan pada secret webhook GitHub:
+Sebelum menyalakan Ngrok, cek login Jenkins dan buat akun khusus dosen. Pada **Manage Jenkins → Security**, gunakan Matrix Authorization. Beri akun dosen akses **Overall/Read** dan **Job/Read**, serta **Job/Build** pada job demo jika perlu. Daftar akun dan password dosen masuk laporan privat untuk pengumpulan.
 
-```powershell
-$secretDir = Join-Path $env:LOCALAPPDATA 'KerjaYuk'
-New-Item -ItemType Directory -Force $secretDir | Out-Null
-docker cp kerjayuk-jenkins:/var/jenkins_home/secrets/kerjayuk-github-webhook-secret.txt (Join-Path $secretDir 'github-webhook-secret.txt')
-```
+## Webhook melalui Ngrok
 
-Atur Jenkins URL ke alamat HTTPS Ngrok agar tautan build mengarah ke alamat yang bisa dijangkau GitHub.
+1. Jalankan `ngrok http 8080` dan salin URL HTTPS aktif.
+2. Owner/admin repo membuka **Settings → Webhooks**, lalu menambahkan atau memperbarui hook dengan payload `<URL_HTTPS>/github-webhook/`, content type `application/json`, event **Just the push event**, dan secret yang sama dengan Jenkins. Secret dapat diambil dari file lokal `/var/jenkins_home/secrets/kerjayuk-github-webhook-secret.txt` di container. Bagikan nilainya lewat jalur privat.
+3. Merge PR ke `main` lalu buka **Recent Deliveries**. Cocokkan event `push`, respons HTTP 200, commit, dan pemicu **Started by GitHub push** di Console Output. Ping saja belum membuktikan trigger pipeline.
+4. Jika memakai URL Ngrok untuk membuka Jenkins saat penilaian, cek login akun dosen dari jendela privat dan jaga tunnel aktif selama sesi.
 
-Di GitHub buka **Settings → Webhooks → Add webhook**, lalu atur:
+## Bukti untuk responsi
 
-- Payload URL: `https://<HOST_NGROK>/github-webhook/`
-- Content type: `application/json`
-- Secret: nilai yang sama dengan credential webhook Jenkins
-- Events: **Pushes** dan **Pull requests**
+- **Checkout dan Test.** Cocokkan SHA di console dengan commit GitHub. Jenkins menjalankan Ruff dan pytest serta menerbitkan JUnit dan PDF. Untuk quality gate, jalankan skenario tes gagal di job validasi yang hanya mengambil branch tim, lalu perbaiki dan ulangi. Simpan console build gagal yang berhenti di Test dan build hijau.
+- **Build Image dan Push Image.** API dan Nginx masing-masing diberi tag `build-<nomor>-<SHA pendek>` dan `latest`. Cocokkan tag pada Console Output dengan Docker Hub.
+- **Deploy dan Smoke Test.** Compose membaca `compose.yaml` dan `compose.deploy.yaml`, menarik tag build dari Docker Hub, dan menunggu ketiga service sehat. Database hanya berada di network internal, dan Nginx tetap hanya menerbitkan port aplikasi di localhost. Smoke test melewati Nginx ke API dan menggagalkan build bila `/health` berbeda dari HTTP 200.
+- **Tantangan K09.** Unggah CV demo, catat ID lamaran dan checksum berkas, jalankan redeploy lewat pipeline, lalu unduh lamaran yang sama dan cocokkan checksum. Pipeline mempertahankan project Compose dan named volume. Pembuktian unduhan memerlukan endpoint unduh dari backend.
 
-Klik **Add webhook**, lalu gunakan **Recent Deliveries → Redeliver** untuk memeriksa respons. GitHub Branch Source memproses event dari endpoint `/github-webhook/` dan memperbarui indeks branch/PR. Untuk mengurangi jeda API anonim, simpan token GitHub fine-grained terbatas untuk repo `KerjaYuk` sebagai Jenkins credential dan pilih di konfigurasi sumber GitHub job.
-
-Jangan taruh Ngrok authtoken, GitHub token, webhook secret, atau URL bertoken di `Jenkinsfile`, `.env.example`, log, atau commit. Hentikan tunnel setelah sesi demo bila tidak diperlukan.
-
-## Build dan deploy
-
-- Setiap branch/PR menjalankan lint, kompilasi, tes, pembuatan laporan, dan build kedua image.
-- Tes menggunakan SQLite sementara; tahap test tidak memerlukan database production.
-- Deploy Compose tidak otomatis. Untuk demo, jalankan build branch `main` dan aktifkan parameter `DEPLOY` setelah memeriksa hasil tes. Service memakai named volume untuk database dan CV.
-- Deploy memerlukan agent dengan Docker daemon yang menjalankan stack tersebut serta file environment yang disiapkan dengan secret lokal. Jangan gunakan password contoh untuk deployment yang dapat diakses orang lain.
-- Sebelum webhook dan pemindaian API terhubung, pipeline tetap dapat dipindai manual dari **Scan Multibranch Pipeline Now**. Jalankan tunnel hanya selama pengujian webhook.
+Referensi konfigurasi [Jenkins Pipeline](https://www.jenkins.io/doc/book/pipeline/jenkinsfile/), [plugin GitHub](https://plugins.jenkins.io/github/), [Docker Compose](https://docs.docker.com/reference/compose-file/merge/), dan [Kiri CLI](https://docs.runkiri.com/cli/).
