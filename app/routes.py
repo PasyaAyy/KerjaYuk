@@ -25,7 +25,7 @@ from app.schemas import (
 )
 
 router = APIRouter(prefix="/api/v1")
-MAX_CV_SIZE = 1 * 1024 * 1024
+MAX_CV_SIZE = 2 * 1024 * 1024
 VALID_TRANSITIONS = {
     ApplicationStatus.DIKIRIM: {ApplicationStatus.DITINJAU},
     ApplicationStatus.DITINJAU: {ApplicationStatus.DITERIMA, ApplicationStatus.DITOLAK},
